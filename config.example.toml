@@ -1,0 +1,84 @@
+# Joker Configuration
+# Copy this to: %USERPROFILE%\\.config\\joker\\config.toml (Windows)
+# Or: ~/.config/joker/config.toml (Unix)
+
+[api]
+# Anthropic API endpoint (defaults to official)
+# base_url = "https://api.anthropic.com"
+
+# Single API key - can also be set via ANTHROPIC_API_KEY environment variable
+# Get your key at: https://console.anthropic.com/
+# api_key = "sk-ant-api03-..."
+
+# Multiple API keys for automatic rotation (recommended for 5-hour quotas)
+# When one key hits quota limit, Joker will automatically switch to the next key
+# Keys are used in order, cycling back to the first after the last one
+api_keys = [
+    # "sk-ant-api03-your-first-key-here",
+    # "sk-ant-api03-your-second-key-here",
+    # "sk-ant-api03-your-third-key-here",
+]
+# Note: If both api_key and api_keys are set, api_keys takes precedence
+# If only api_key is set, it will be used without rotation
+
+# Model to use
+model = "claude-3-5-sonnet-20241022"
+
+# Maximum response tokens
+max_tokens = 8192
+
+# Sampling temperature (0.0 = deterministic, 1.0 = creative)
+temperature = 0.0
+
+[ui]
+# UI theme: default, dark, light (ratatui themes)
+theme = "default"
+
+# Show verbose output (debugging)
+verbose = false
+
+# Maximum history lines to display
+max_history_lines = 100
+
+[permissions]
+# Permission mode: ask | default | accept-edits | bypass
+mode = "default"
+
+# Tools that are always approved (glob patterns)
+always_allow = [
+    # "file_read *",       # All file reads auto-approve
+    # "glob *",            # All glob searches auto-approve
+    # "grep *",            # All grep searches auto-approve
+]
+
+# Tools that are always denied (glob patterns)
+always_deny = [
+    # "bash rm",           # Block all rm commands
+    # "bash *shutdown",    # Block shutdown commands
+]
+
+# Tools that always prompt for approval (glob patterns)
+always_ask = [
+    # "file_write *",      # Always ask before file writes
+    # "bash git push",     # Always ask before git push
+]
+
+[tools]
+[tools.bash]
+# Shell to use (auto-detects if not set)
+# shell = "cmd.exe"       # Windows
+# shell = "/bin/bash"     # Unix/Mac
+
+# Command timeout in seconds
+timeout_seconds = 30
+
+[tools.file]
+# Maximum file size to read (bytes)
+max_file_size_bytes = 10485760  # 10MB
+
+[tools.search]
+# Maximum search results
+max_results = 50
+
+# Maximum search duration (ms)
+max_search_duration_ms = 5000

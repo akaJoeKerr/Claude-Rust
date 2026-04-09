@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude.rs - Web Interface</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #1a1a2e;
+            color: #eaeaea;
+            height: 100vh;
+            display: flex;
+        }
+        .sidebar {
+            width: 300px;
+            background: #16213e;
+            border-right: 1px solid #0f3460;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: #0f3460;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .input-area {
+            background: #16213e;
+            padding: 20px;
+            border-top: 1px solid #0f3460;
+        }
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4ecca3;
+        }
+        .session-item {
+            padding: 12px;
+            margin: 8px 0;
+            background: #0f3460;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .session-item:hover {
+            background: #1a1a2e;
+        }
+        .session-item.active {
+            background: #4ecca3;
+            color: #0f3460;
+        }
+        .message {
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 12px;
+            max-width: 80%;
+        }
+        .message.user {
+            background: #4ecca3;
+            color: #0f3460;
+            margin-left: auto;
+        }
+        .message.assistant {
+            background: #0f3460;
+        }
+        .message.system {
+            background: #eaeaea;
+            color: #1a1a2e;
+            text-align: center;
+            max-width: 100%;
+        }
+        .input-field {
+            width: 100%;
+            padding: 15px;
+            background: #1a1a2e;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            color: #eaeaea;
+            font-size: 16px;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #4ecca3;
+        }
+        .send-btn {
+            margin-top: 10px;
+            padding: 12px 30px;
+            background: #4ecca3;
+            border: none;
+            border-radius: 8px;
+            color: #0f3460;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .send-btn:hover {
+            background: #3db892;
+        }
+        .send-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        select {
+            padding: 8px;
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            color: #eaeaea;
+            border-radius: 6px;
+        }
+        .config-btn {
+            padding: 8px 16px;
+            background: #0f3460;
+            border: none;
+            border-radius: 6px;
+            color: #eaeaea;
+            cursor: pointer;
+        }
+        .config-btn:hover {
+            background: #4ecca3;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: #16213e;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-body {
+            margin: 20px 0;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4ecca3;
+            font-weight: bold;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            background: #0f3460;
+            border: 1px solid #0f3460;
+            color: #eaeaea;
+            border-radius: 6px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background: #4ecca3;
+            color: #0f3460;
+        }
+        .btn-secondary {
+            background: #666;
+            color: #eaeaea;
+        }
+        .btn-danger {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .model-card {
+            background: #0f3460;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .model-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .model-info {
+            color: #aaa;
+            margin: 10px 0;
+            font-size: 12px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">🤖 Claude.rs</div>
+        <button onclick="newSession()" style="margin-top: 20px; padding: 10px 20px; background: #4ecca3; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 10px;">
+            New Chat +
+        </button>
+        <button onclick="showModelConfig()" style="padding: 10px 20px; background: #0f3460; border: none; border-radius: 8px; cursor: pointer;">
+            ⚙️ 模型配置
+        </button>
+        <div id="sessions" style="margin-top: 20px;"></div>
+    </div>
+    
+    <div class="main-content">
+        <div class="header">
+            <div id="model-selector">
+                <select id="model-select" onchange="onModelChange()">
+                    <option value="">加载中...</option>
+                </select>
+            </div>
+            <div>
+                <button onclick="showModelConfig()" class="config-btn">
+                    ➕ 添加模型
+                </button>
+            </div>
+        </div>
+        
+        <div class="chat-container" id="chat-box">
+            <div class="message system">
+                Welcome to Claude.rs Web Interface! 🎉
+                <br><br>
+                支持自定义模型配置：OpenAI 兼容 API、本地 Ollama、自定义厂商
+                <br><br>
+                点击 ➕ 添加模型来配置你的模型
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" class="input-field" id="message-input" placeholder="Type your message..." onkeypress="handleKeyPress(event)">
+            <button class="send-btn" id="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <!-- 模型配置模态框 -->
+    <div id="model-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="color: #4ecca3; margin-bottom: 20px;">🤖 模型配置管理</h2>
+            <div class="modal-body">
+                <div style="margin-bottom: 30px;">
+                    <h3 style="color: #eaeaea; margin-bottom: 15px;">现有模型</h3>
+                    <div id="model-list"></div>
+                </div>
+                <form id="model-form" onsubmit="saveModel(event)">
+                    <h3 style="color: #eaeaea; margin-bottom: 15px;">添加新模型</h3>
+                    <div class="form-group">
+                        <label>模型名称</label>
+                        <input type="text" id="model-name" placeholder="例如：Claude 3.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label>API Endpoint (Base URL)</label>
+                        <input type="text" id="model-base-url" placeholder="https://api.openai.com/v1" required>
+                        <div style="margin-top: 5px; color: #aaa; font-size: 12px;">示例：<br>• OpenAI: https://api.openai.com/v1<br>• OpenRouter: https://openrouter.ai/api/v1<br>• Ollama: http://localhost:11434/v1<br>• llama.cpp: http://localhost:8050/v1</div>
+                    </div>
+                    <div class="form-group">
+                        <label>API Key</label>
+                        <input type="text" id="model-api-key" placeholder="sk-..." required>
+                    </div>
+                    <div class="form-group">
+                        <label>模型 ID</label>
+                        <input type="text" id="model-id" placeholder="gpt-4-turbo-preview" required>
+                    </div>
+                    <div class="form-group">
+                        <label>厂商/提供者</label>
+                        <input type="text" id="model-provider" placeholder="OpenAI / Ollama / Custom">
+                    </div>
+                    <div style="margin-top: 30px;">
+                        <button type="submit" class="btn btn-primary">💾 保存模型</button>
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSession = null;
+        let models = [];
+        
+        async function loadModels() {
+            const response = await fetch('/api/models');
+            models = await response.json();
+            
+            const select = document.getElementById('model-select');
+            select.innerHTML = '<option value="">选择模型...</option>' + 
+                models.map(m => `<option value="${m.id}">${m.name} (${m.provider})</option>`).join('');
+                
+            renderModelList();
+        }
+        
+        function renderModelList() {
+            const container = document.getElementById('model-list');
+            container.innerHTML = models.map(m => `
+                <div class="model-card">
+                    <div class="model-header">
+                        <strong style="color: #4ecca3;">${m.name}</strong>
+                        <button class="btn btn-danger" onclick="deleteModel('${m.id}')" style="padding: 5px 10px; font-size: 11px;">删除</button>
+                    </div>
+                    <div class="model-info">
+                        📡 ${m.base_url}<br>
+                        🔑 ${m.api_key.replace(/.{4}/g, '****')}<br>
+                        🆔 ${m.model_id}<br>
+                        🏢 ${m.provider}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function showModelConfig() {
+            document.getElementById('model-modal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('model-modal').classList.remove('active');
+            document.getElementById('model-form').reset();
+        }
+        
+        async function saveModel(event) {
+            event.preventDefault();
+            
+            const modelConfig = {
+                id: 'custom-' + Date.now(),
+                name: document.getElementById('model-name').value,
+                base_url: document.getElementById('model-base-url').value,
+                api_key: document.getElementById('model-api-key').value,
+                model_id: document.getElementById('model-id').value,
+                provider: document.getElementById('model-provider').value,
+                max_tokens: 8192,
+                temperature: 0.0
+            };
+            
+            try {
+                const response = await fetch('/api/models', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(modelConfig)
+                });
+                
+                if (response.ok) {
+                    alert('模型添加成功！');
+                    document.getElementById('model-form').reset();
+                    closeModal();
+                    loadModels();
+                } else {
+                    alert('添加模型失败');
+                }
+            } catch (error) {
+                alert('错误: ' + error.message);
+            }
+        }
+        
+        async function deleteModel(id) {
+            if (!confirm('确定要删除这个模型吗？')) return;
+            
+            try {
+                const response = await fetch(`/api/models/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    alert('模型已删除');
+                    loadModels();
+                } else {
+                    alert('删除失败');
+                }
+            } catch (error) {
+                alert('错误: ' + error.message);
+            }
+        }
+        
+        function onModelChange() {
+            console.log('Model changed to:', document.getElementById('model-select').value);
+        }
+        
+        async function loadSessions() {
+            const response = await fetch('/api/sessions');
+            const sessions = await response.json();
+            const container = document.getElementById('sessions');
+            container.innerHTML = sessions.map(s => `
+                <div class="session-item ${s.id === (currentSession?.id || '') ? 'active' : ''}" onclick="selectSession('${s.id}')">
+                    <strong>${s.id.substring(0, 8)}</strong>
+                    <br><small>${s.created_at}</small>
+                </div>
+            `).join('');
+        }
+        
+        async function selectSession(id) {
+            const response = await fetch(`/api/sessions/${id}`);
+            const session = await response.json();
+            currentSession = session;
+            
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = session.messages.map(m => `
+                <div class="message ${m.role}">
+                    ${m.content}
+                </div>
+            `).join('');
+            
+            loadSessions();
+        }
+        
+        async function newSession() {
+            currentSession = {
+                id: crypto.randomUUID(),
+                messages: [],
+                created_at: new Date().toISOString()
+            };
+            
+            document.getElementById('chat-box').innerHTML = `
+                <div class="message system">
+                    New session started!
+                </div>
+            `;
+            
+            loadSessions();
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            const modelId = document.getElementById('model-select').value;
+            
+            if (!message) return;
+            if (!currentSession) {
+                newSession();
+                return; // User needs to click send again
+            }
+            if (!modelId) {
+                alert('请先选择一个模型');
+                return;
+            }
+
+            const sendBtn = document.getElementById('send-btn');
+            sendBtn.disabled = true;
+            
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML += `
+                <div class="message user">
+                    ${message}
+                </div>
+            `;
+            
+            input.value = '';
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: message,
+                        model: modelId
+                    })
+                });
+                
+                const result = await response.json();
+                
+                chatBox.innerHTML += `
+                    <div class="message assistant">
+                        ${result.response}
+                    </div>
+                `;
+                
+                currentSession.messages.push({ role: 'user', content: message, id: 'u-' + Date.now(), timestamp: new Date().toISOString() });
+                currentSession.messages.push({ role: 'assistant', content: result.response, id: 'a-' + Date.now(), timestamp: new Date().toISOString() });
+            } catch (error) {
+                chatBox.innerHTML += `
+                    <div class="message system">
+                    Error: ${error.message}
+                </div>
+                `;
+            }
+            
+            chatBox.scrollTop = chatBox.scrollHeight;
+            loadSessions();
+            sendBtn.disabled = false;
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        // Initialize
+        loadModels().then(() => {
+            // Auto-create first session on load
+            newSession();
+        });
+    </script>
+</body>
+</html>

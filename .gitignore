@@ -1,0 +1,34 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Config (contains secret API keys)
+config.toml
+
+# Local data
+local/
+cache/
+
+# Logs
+*.log
+
+# Claude memory
+.claude/
+
+# Build artifacts
+build_*.log
+build_*.txt
+build_error/
+*.ps1
